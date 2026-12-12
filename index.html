@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#244e4c">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://amigo-invisible-domaio.reinvented-currant.workers.dev; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:,">
 <title>Amigo invisible · Navidad en Domaio</title>
 <style>:root{color-scheme:light;--green:#123e34;--light:#eff6ed;--wine:#8a3049;--gold:#ffdaa0;--cream:#f6eee1;--ink:#203b33;--muted:#415850}
@@ -64,16 +64,17 @@ footer{text-align:center;padding:1rem 0 max(1rem,env(safe-area-inset-bottom))}
    <path d="M0-20 3.3-4 14 0 3.3 4 0 20-3.3 4-14 0-3.3-4Z" fill="#ffe1a3"/>
    <path d="M0-11 1.8-2 7 0 1.8 2 0 11-1.8 2-7 0-1.8-2Z" fill="#fff5d8"/>
   </g>
-  <path d="M38 168l20-28h-9l16-22h-7l19-24 19 24h-8l16 22h-8l19 28zm500 0 18-21h-6l13-18h-6l18-21 17 21h-6l14 18h-7l18 21z" fill="#10382f"/>
+  <path d="M38 168l20-28h-9l16-22h-7l19-24 19 24h-8l16 22h-7l18 28zm500 0 18-21h-6l13-18h-7l18-21 17 21h-6l14 18h-7l18 21z" fill="#10382f"/>
  </svg>
 </header>
 <section class="card" aria-labelledby="sobres">
  <div class="seal" aria-hidden="true"><svg width="26" height="22" viewBox="0 0 28 23" fill="none"><rect x="2" y="3" width="24" height="17" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="m4 6 10 7L24 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
- <p id="demo" class="demo" hidden>Modo prueba · PIN 1234</p>
+ <p id="demo" hidden></p>
  <h2 id="sobres">Amigo invisible</h2>
  <form id="form" novalidate>
-  <label for="pin">Escribe tu código de 4 cifras</label>
-  <input id="pin" type="password" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" autocomplete="off" spellcheck="false" aria-describedby="hint">
+  <label for="pin">Escribe tu código</label>
+  <input id="pin" type="password" maxlength="4" inputmode="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" aria-describedby="format hint">
+  <p id="format" class="muted">Una letra y tres cifras.</p>
   <button id="submit" type="submit">Ver a quién regalo</button>
   <p id="hint" class="muted">El nombre se ve 5 segundos. Puedes volver a abrirlo.</p>
  </form>
@@ -87,8 +88,8 @@ footer{text-align:center;padding:1rem 0 max(1rem,env(safe-area-inset-bottom))}
 <footer>Bo Nadal, familia!</footer>
 </main>
 <script>"use strict";
-const api = "";
-const demo = true;
+const api = "https://amigo-invisible-domaio.reinvented-currant.workers.dev/abrir";
+const demo = false;
 const get = id=>document.getElementById(id);
 let generation=0, timer;
 function hide(focus=true){
@@ -115,9 +116,9 @@ get("demo").hidden=!demo;
 get("form").addEventListener("submit",async e=>{
  e.preventDefault();
  if(get("submit").disabled) return;
- const pin=get("pin").value.trim();
- if(!/^[0-9]{4}$/.test(pin)) {
-  get("message").textContent="Introduce las cuatro cifras de tu código.";
+ const pin=get("pin").value.trim().toLowerCase();
+ if(!/^[a-z][0-9]{3}$/.test(pin)) {
+  get("message").textContent="Escribe una letra y tres cifras.";
   get("pin").focus();
   return;
  }
@@ -128,13 +129,13 @@ get("form").addEventListener("submit",async e=>{
  let name="";
  try{
    if(demo){
-     if(pin!=="1234") throw Error("El PIN de prueba es 1234.");
-     name="Maruxa (ejemplo)";
+     throw Error("La prueba no está habilitada.");
    }else{
      if(!api) throw Error("El sorteo todavía no está abierto.");
      const res=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin}),cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
      if(res.status===429) throw Error("Demasiados intentos. Espera unos minutos y vuelve a probar.");
-     if(res.status===401) throw Error("Ese código no abre ningún sobre. Revisa las cuatro cifras.");
+     if(res.status===423) throw Error("Se han superado los intentos de hoy. Si necesitas abrir tu sobre, avisa a quien te dio el código.");
+     if(res.status===401) throw Error("Ese código no abre ningún sobre. Revisa la letra y las tres cifras.");
      if(!res.ok) throw Error("El sorteo no está disponible en este momento.");
      const data=await res.json();
      if(typeof data.name!=="string"||!data.name||data.name.length>80) throw Error("No se pudo abrir el sobre.");
